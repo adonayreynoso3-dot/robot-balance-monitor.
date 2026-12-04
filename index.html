@@ -147,7 +147,8 @@ function linea(l){
   $("tsAct").textContent=s.ts+" ms";$("aKp").textContent=s.kp;$("aKi").textContent=s.ki;$("aKd").textContent=s.kd;
   if(recOn&&REC.length%25==0)met();pintar();return}
  if(l.startsWith("CFG,")){const a=l.split(",").slice(1).map(Number);C={ts:a[0],20:a.slice(1,4),40:a.slice(4,7)};$("ref").value=a[7];if(a.length>8)$("off").textContent=a[8];$("per").value=a[0];llenar();log("Config: Ts "+a[0]+" ms");return}
- log(l,l.startsWith("ERR"))}
+if(l.startsWith("ERR,ARM")) alert("No se puede armar: " + l + "\nVerifica que el ángulo Kalman esté cerca de 0° (calibra UP, FWD y Ajustar cero).");
+log(l,l.startsWith("ERR"))}
 
 /* ---------- Sintonización ---------- */
 $("gains").innerHTML=["kp","ki","kd"].map(k=>`<div class="row"><label>${k[0].toUpperCase()+k[1]}</label><button onclick="nudge('${k}',.9)">−</button><input id="${k}" type="number" step="0.001" min="0" value="${{kp:18,ki:45,kd:.8}[k]}"><button onclick="nudge('${k}',1.1)">+</button></div>`).join("");
