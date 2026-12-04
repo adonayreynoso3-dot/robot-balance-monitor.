@@ -66,10 +66,10 @@ input,select{font:inherit;padding:9px;border:1px solid var(--line);border-radius
     <div class="row"><input id="ref" type="number" step="0.01" value="-0.02"><button onclick="cmd('REF,'+$('ref').value)">Aplicar</button></div></div>
   <div class="card"><h3>Robot</h3>
     <div class="btns">
-      <button class="pri" onclick="armar()">Armar</button><button onclick="cmd('ZERO')">Cero encoders</button>
+      <button class="pri" onclick="armar()">Armar</button><button class="pri" onclick="cmd('CAL')">Calibrar equilibrio</button><button onclick="cmd('ZERO')">Cero encoders</button>
       <button onclick="cmd('GET')">Leer config.</button><button onclick="cmd('SAVE')">Guardar en ESP32</button>
-      <button onclick="cmd('LOAD')">Cargar guardado</button><button onclick="cmd('PING')">Ping</button></div>
-    <p class="m">Armar solo funciona con el ángulo cerca de la vertical. Tras una caída hay que armar de nuevo.</p></div>
+      <button onclick="cmd('LOAD')">Cargar guardado</button><button onclick="cmd('PING')">Ping</button><button onclick="cmd('IMU')">Leer IMU</button></div>
+    <p class="m">Calibrar equilibrio: con el robot desarmado y sostenido en su punto de equilibrio, pulsa el botón y luego Guardar en ESP32. Offset actual: <b id="off">–</b>°. Armar solo funciona con el ángulo cerca de 0°. Tras una caída hay que armar de nuevo.</p></div>
   <div class="card"><h3>Mensajes del ESP32</h3><div id="log"></div></div>
 </section>
 
@@ -131,11 +131,11 @@ async function conectar(){
   buf="";tx.addEventListener("characteristicvaluechanged",e=>{buf+=dec.decode(e.target.value,{stream:true});let i;
    while((i=buf.indexOf("\n"))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(l)linea(l)}});
   await tx.startNotifications();setCon(true);cmd("GET");
- }catch(e){log("No se pudo conectar: "+e.message,1)}}
+ }catch(e){log("No se pudo conectar: "+(e.message||e.name||e),1)}}
 $("bc").onclick=conectar;
 function cmd(c){if(!rx){log("Conecta primero el ESP32",1);return q}
  const b=enc.encode(c+"\n");log("› "+c);
- q=q.then(async()=>{for(let i=0;i<b.length;i+=20)await rx.writeValue(b.slice(i,i+20))}).catch(e=>log("Error al enviar: "+e.message,1));return q}
+ q=q.then(async()=>{for(let i=0;i<b.length;i+=20)await rx.writeValue(b.slice(i,i+20))}).catch(e=>log("Error al enviar: "+(e.message||e.name||e),1));return q}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)cmd("STOP")});
 
 /* ---------- Recepción ---------- */
@@ -146,7 +146,7 @@ function linea(l){
   const e=$("est");e.textContent=["Desarmado","Armado","Caído"][s.est]||"–";e.className="chip "+(s.est==1?"on":s.est==2?"fall":"");
   $("tsAct").textContent=s.ts+" ms";$("aKp").textContent=s.kp;$("aKi").textContent=s.ki;$("aKd").textContent=s.kd;
   if(recOn&&REC.length%25==0)met();pintar();return}
- if(l.startsWith("CFG,")){const a=l.split(",").slice(1).map(Number);C={ts:a[0],20:a.slice(1,4),40:a.slice(4,7)};$("ref").value=a[7];$("per").value=a[0];llenar();log("Config: Ts "+a[0]+" ms");return}
+ if(l.startsWith("CFG,")){const a=l.split(",").slice(1).map(Number);C={ts:a[0],20:a.slice(1,4),40:a.slice(4,7)};$("ref").value=a[7];if(a.length>8)$("off").textContent=a[8];$("per").value=a[0];llenar();log("Config: Ts "+a[0]+" ms");return}
  log(l,l.startsWith("ERR"))}
 
 /* ---------- Sintonización ---------- */
